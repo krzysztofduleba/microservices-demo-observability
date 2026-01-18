@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: trace-validator
+  namespace: observability
+  labels:
+    app: trace-validator
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: trace-validator
+  endpoints:
+    - port: http
+      interval: 30s
+      path: /metrics
+  namespaceSelector:
+    matchNames:
+      - observability

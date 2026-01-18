@@ -15,12 +15,14 @@
     "async": "3.2.6",
     "google-protobuf": "4.0.1",
     "@opentelemetry/api": "1.9.0",
-    "@opentelemetry/exporter-otlp-grpc": "0.26.0",
+    "@opentelemetry/auto-instrumentations-node": "0.56.1",
+    "@opentelemetry/exporter-trace-otlp-grpc": "0.57.2",
+    "@opentelemetry/exporter-metrics-otlp-grpc": "0.57.2",
     "@opentelemetry/instrumentation-grpc": "0.208.0",
     "@opentelemetry/resources": "2.2.0",
     "@opentelemetry/semantic-conventions": "1.38.0",
     "@opentelemetry/sdk-trace-base": "2.2.0",
-    "@opentelemetry/sdk-node": "0.208.0",
+    "@opentelemetry/sdk-node": "0.57.2",
     "pino": "10.1.0",
     "xml2js": "0.6.2"
   }

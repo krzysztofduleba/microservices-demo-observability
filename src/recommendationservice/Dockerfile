@@ -12,7 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM --platform=$BUILDPLATFORM python:3.14.2-alpine@sha256:7af51ebeb83610fb69d633d5c61a2efb87efa4caf66b59862d624bb6ef788345 AS base
+# Note: Removed --platform=$BUILDPLATFORM to fix cross-compilation issue on Mac M1/M2
+FROM python:3.14.2-alpine@sha256:7af51ebeb83610fb69d633d5c61a2efb87efa4caf66b59862d624bb6ef788345 AS base
 
 FROM base AS builder
 
@@ -25,7 +26,8 @@ RUN apk update \
 
 # get packages
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install -r requirements.txt \
+    && opentelemetry-bootstrap -a install
 
 FROM base
 
@@ -41,6 +43,7 @@ WORKDIR /recommendationservice
 
 # Grab packages from builder
 COPY --from=builder /usr/local/lib/python3.14/ /usr/local/lib/python3.14/
+COPY --from=builder /usr/local/bin/ /usr/local/bin/
 
 # Add the application
 COPY . .
@@ -49,4 +52,17 @@ COPY . .
 ENV PORT="8080"
 EXPOSE 8080
 
-ENTRYPOINT ["python", "recommendation_server.py"]
+# Enable tracing in the application
+ENV ENABLE_TRACING=1
+
+# OpenTelemetry automatic instrumentation configuration
+ENV OTEL_SERVICE_NAME=recommendationservice
+ENV OTEL_TRACES_EXPORTER=otlp
+ENV OTEL_METRICS_EXPORTER=otlp
+ENV OTEL_LOGS_EXPORTER=otlp
+ENV OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector-opentelemetry-collector.observability.svc.cluster.local:4317
+ENV OTEL_EXPORTER_OTLP_INSECURE=true
+ENV OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true
+
+ENTRYPOINT ["opentelemetry-instrument", "python", "recommendation_server.py"]

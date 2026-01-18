@@ -1,0 +1,75 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: trace-validator-periodic
+  namespace: observability
+  labels:
+    app: trace-validator
+spec:
+  # Run every 5 minutes
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: trace-validator
+        spec:
+          serviceAccountName: trace-validator
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          containers:
+          - name: trace-validator
+            image: trace-validator:latest
+            imagePullPolicy: IfNotPresent
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+            args:
+              - "--limit"
+              - "$(TRACE_LIMIT)"
+              - "--lookback"
+              - "$(LOOKBACK_MINUTES)"
+              - "--verbose"
+              - "--output"
+              - "text"
+              - "--no-metrics"
+            env:
+            - name: TRACING_BACKEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: trace-validator-config
+                  key: TRACING_BACKEND_URL
+            - name: TRACING_BACKEND_TYPE
+              valueFrom:
+                configMapKeyRef:
+                  name: trace-validator-config
+                  key: TRACING_BACKEND_TYPE
+            - name: TRACE_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: trace-validator-config
+                  key: TRACE_LIMIT
+            - name: LOOKBACK_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: trace-validator-config
+                  key: LOOKBACK_MINUTES
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                cpu: 200m
+                memory: 128Mi
+          restartPolicy: Never

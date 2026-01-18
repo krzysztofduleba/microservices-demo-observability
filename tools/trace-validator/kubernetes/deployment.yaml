@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trace-validator
+  namespace: observability
+  labels:
+    app: trace-validator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: trace-validator
+  template:
+    metadata:
+      labels:
+        app: trace-validator
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: trace-validator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+      - name: trace-validator
+        image: trace-validator:latest
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+        args:
+          - "--continuous"
+          - "--interval"
+          - "$(VALIDATION_INTERVAL)"
+          - "--limit"
+          - "$(TRACE_LIMIT)"
+          - "--lookback"
+          - "$(LOOKBACK_MINUTES)"
+          - "--metrics-port"
+          - "$(METRICS_PORT)"
+          - "--verbose"
+        ports:
+        - name: metrics
+          containerPort: 8080
+          protocol: TCP
+        env:
+        - name: TRACING_BACKEND_URL
+          valueFrom:
+            configMapKeyRef:
+              name: trace-validator-config
+              key: TRACING_BACKEND_URL
+        - name: TRACING_BACKEND_TYPE
+          valueFrom:
+            configMapKeyRef:
+              name: trace-validator-config
+              key: TRACING_BACKEND_TYPE
+        - name: TRACE_LIMIT
+          valueFrom:
+            configMapKeyRef:
+              name: trace-validator-config
+              key: TRACE_LIMIT
+        - name: LOOKBACK_MINUTES
+          valueFrom:
+            configMapKeyRef:
+              name: trace-validator-config
+              key: LOOKBACK_MINUTES
+        - name: VALIDATION_INTERVAL
+          valueFrom:
+            configMapKeyRef:
+              name: trace-validator-config
+              key: VALIDATION_INTERVAL
+        - name: METRICS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: trace-validator-config
+              key: METRICS_PORT
+        livenessProbe:
+          httpGet:
+            path: /metrics
+            port: metrics
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /metrics
+            port: metrics
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+      restartPolicy: Always

@@ -12,7 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM --platform=$BUILDPLATFORM node:20.19.6-alpine@sha256:658d0f63e501824d6c23e06d4bb95c71e7d704537c9d9272f488ac03a370d448 AS builder
+# Note: Removed --platform=$BUILDPLATFORM to fix cross-compilation issue on Mac M1/M2
+FROM node:20.19.6-alpine@sha256:658d0f63e501824d6c23e06d4bb95c71e7d704537c9d9272f488ac03a370d448 AS builder
 
 # Some packages (e.g. @google-cloud/profiler) require additional
 # deps for post-install scripts
@@ -38,5 +39,16 @@ COPY --from=builder /usr/src/app/node_modules ./node_modules
 COPY . .
 
 EXPOSE 50051
+
+# OpenTelemetry automatic instrumentation configuration
+# Note: We don't set ENABLE_TRACING=1 because the original code uses old OTel module names.
+# The auto-instrumentation handles tracing automatically.
+ENV OTEL_SERVICE_NAME=paymentservice
+ENV OTEL_TRACES_EXPORTER=otlp
+ENV OTEL_METRICS_EXPORTER=otlp
+ENV OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector-opentelemetry-collector.observability.svc.cluster.local:4317
+ENV OTEL_EXPORTER_OTLP_INSECURE=true
+ENV NODE_OPTIONS="--require @opentelemetry/auto-instrumentations-node/register"
 
 ENTRYPOINT [ "node", "index.js" ]

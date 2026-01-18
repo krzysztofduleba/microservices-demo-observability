@@ -46,6 +46,12 @@ spec:
         image: recommendationservice
         ports:
         - containerPort: 8080
+        startupProbe:
+          grpc:
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          failureThreshold: 30
         readinessProbe:
           periodSeconds: 5
           grpc:

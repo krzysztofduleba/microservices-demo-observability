@@ -10,6 +10,10 @@ using Microsoft.Extensions.Hosting;
 using cartservice.cartstore;
 using cartservice.services;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using OpenTelemetry.Logs;
 
 namespace cartservice
 {
@@ -57,6 +61,30 @@ namespace cartservice
 
 
             services.AddGrpc();
+
+            // OpenTelemetry configuration
+            var otelEndpoint = Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? "http://otel-collector-opentelemetry-collector.observability.svc.cluster.local:4317";
+
+            services.AddOpenTelemetry()
+                .ConfigureResource(resource => resource
+                    .AddService(serviceName: "cartservice"))
+                .WithTracing(tracing => tracing
+                    .AddAspNetCoreInstrumentation()
+                    .AddGrpcClientInstrumentation()
+                    .AddHttpClientInstrumentation()
+                    .AddRedisInstrumentation()
+                    .AddOtlpExporter(options =>
+                    {
+                        options.Endpoint = new Uri(otelEndpoint);
+                    }))
+                .WithMetrics(metrics => metrics
+                    .AddAspNetCoreInstrumentation()
+                    .AddHttpClientInstrumentation()
+                    .AddRuntimeInstrumentation()
+                    .AddOtlpExporter(options =>
+                    {
+                        options.Endpoint = new Uri(otelEndpoint);
+                    }));
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

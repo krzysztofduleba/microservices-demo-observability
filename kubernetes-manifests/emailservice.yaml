@@ -51,6 +51,16 @@ spec:
           value: "8080"
         - name: DISABLE_PROFILER
           value: "1"
+        # OpenTelemetry configuration
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "http://otel-collector-opentelemetry-collector.observability.svc.cluster.local:4317"
+        - name: OTEL_SERVICE_NAME
+          value: "emailservice"
+        startupProbe:
+          grpc:
+            port: 8080
+          failureThreshold: 30
+          periodSeconds: 10
         readinessProbe:
           periodSeconds: 5
           grpc:
@@ -62,10 +72,10 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 64Mi
-          limits:
-            cpu: 200m
             memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
 ---
 apiVersion: v1
 kind: Service

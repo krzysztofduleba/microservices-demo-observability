@@ -12,7 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM --platform=$BUILDPLATFORM golang:1.25.5-alpine@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb AS builder
+# Note: Removed --platform=$BUILDPLATFORM to fix cross-compilation issue on Mac M1/M2
+FROM golang:1.25.5-alpine@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb AS builder
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
@@ -36,6 +37,10 @@ ENV APP_PORT=50051
 # Default behavior - a failure prints a stack trace for the current goroutine.
 # See https://golang.org/pkg/runtime/
 ENV GOTRACEBACK=single
+
+# OpenTelemetry configuration
+ENV ENABLE_TRACING=1
+ENV COLLECTOR_SERVICE_ADDR=otel-collector-opentelemetry-collector.observability.svc.cluster.local:4317
 
 EXPOSE 50051
 ENTRYPOINT ["/src/shippingservice"]

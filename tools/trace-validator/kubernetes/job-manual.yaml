@@ -1,0 +1,59 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: trace-validator-manual
+  namespace: observability
+  labels:
+    app: trace-validator
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app: trace-validator
+    spec:
+      serviceAccountName: trace-validator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+      - name: trace-validator
+        image: trace-validator:latest
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+        args:
+          - "--limit"
+          - "100"
+          - "--lookback"
+          - "60"
+          - "--verbose"
+          - "--output"
+          - "text"
+          - "--no-metrics"
+        env:
+        - name: TRACING_BACKEND_URL
+          valueFrom:
+            configMapKeyRef:
+              name: trace-validator-config
+              key: TRACING_BACKEND_URL
+        - name: TRACING_BACKEND_TYPE
+          valueFrom:
+            configMapKeyRef:
+              name: trace-validator-config
+              key: TRACING_BACKEND_TYPE
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+      restartPolicy: Never

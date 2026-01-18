@@ -49,6 +49,11 @@ spec:
         env:
         - name: REDIS_ADDR
           value: "redis-cart:6379"
+        # OpenTelemetry configuration
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "http://otel-collector-opentelemetry-collector.observability.svc.cluster.local:4317"
+        - name: OTEL_SERVICE_NAME
+          value: "cartservice"
         resources:
           requests:
             cpu: 200m
